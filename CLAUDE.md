@@ -202,6 +202,8 @@ flowchart LR
 | `npm run build:image` | `dist/png/slide.*.png`     |
 | `npm run build`       | 上記すべてを順次実行する。 |
 
+main への push で `.github/workflows/pages.yml` が `slides.md` をビルドし、GitHub Pages に公開する。テンプレートから作成したリポジトリや fork では、リポジトリの Settings の Pages にある「Build and deployment」の Source を「GitHub Actions」にする必要がある。設定するまでは、build job は成功し、deploy job だけが失敗する。
+
 ## lint / fix
 
 編集後は必ず lint を通す。lint は 2 種類で構成される。
