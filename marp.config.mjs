@@ -105,7 +105,8 @@ export default defineConfig({
 
         md.renderer.rules.fence = (tokens, idx, options, env, renderer) => {
           const token = tokens[idx];
-          const lang = token.info.trim();
+          // info string は先頭の語だけを言語として扱う (```mermaid title 等)。
+          const lang = token.info.trim().split(/\s+/)[0];
 
           // mermaid はビルド時に pele で SVG に描画して埋め込む。構文エラーは
           // PeleError として throw され、ビルドが失敗する。<pre> ではなく <div>
@@ -160,12 +161,37 @@ export default defineConfig({
           const srcIndex = token.attrIndex("src");
           const src = token.attrs[srcIndex][1];
 
+          // スキーム付き URL (https:// 等)・data: / blob:・プロトコル相対
+          // (//host/...) の src はファイルではないので、埋め込まずそのまま
+          // 出力する。fig:1.png のようなコロン入りの相対パスは対象外とする。
+          // スキームは 2 文字以上を要求し、Windows のドライブレター (C:) と区別する。
+          if (
+            /^[a-z][a-z0-9+.-]+:\/\//i.test(src) ||
+            /^(data|blob):/i.test(src) ||
+            src.startsWith("//")
+          ) {
+            return defaultRender(tokens, idx, options, env, renderer);
+          }
+
+          // markdown-it は src を percent-encode する (空白や非 ASCII など) ので、
+          // ファイルパスとして使う前に復号する。不正な % は復号せず元の値を使う。
+          let localPath = src;
+          try {
+            localPath = decodeURI(src);
+          } catch (error) {
+            if (!(error instanceof URIError)) {
+              throw error;
+            }
+          }
+
           // src は markdown 内に書かれた相対パス。cwd 基準で解決する
           // (絶対パスならそのまま使われる)。これで本 config を外部から
           // import しても、画像は呼び出し元プロジェクトの slides.md 配下
           // から自然に拾える。
-          const content = readFileSync(path.resolve(src)).toString("base64");
-          const dataUri = `data:${contentType(src)};base64,${content}`;
+          const content = readFileSync(path.resolve(localPath)).toString(
+            "base64",
+          );
+          const dataUri = `data:${contentType(localPath)};base64,${content}`;
 
           token.attrs[srcIndex][1] = dataUri;
 
