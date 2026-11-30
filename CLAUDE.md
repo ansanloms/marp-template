@@ -78,7 +78,7 @@ const sayHello = (name) => console.log(`Hello ${name}`);
 ```
 ````
 
-加えて `@shikijs/transformers` の transformer 3 種を有効化している。装飾用 CSS は `@ansanloms/nord-marp-theme` 側 (`pre code > .line` および `pre.has-focused` 起点) に集約されている。
+加えて `@shikijs/transformers` の transformer 3 種を有効化している。装飾用 CSS は `nord-marp-theme` 側 (`pre code > .line` および `pre.has-focused` 起点) に集約されている。
 
 | 機能         | 記法                                  | transformer                    | 付与クラス                                |
 | ------------ | ------------------------------------- | ------------------------------ | ----------------------------------------- |
@@ -131,7 +131,7 @@ console.log(c);
 
 ### タスクリスト
 
-`markdown-it-task-lists` で GFM のチェックボックス記法を `<input type="checkbox">` として描画する。装飾は `@ansanloms/nord-marp-theme` 側 (`li:has(> input[type=checkbox])` 起点) に集約されている。
+`markdown-it-task-lists` で GFM のチェックボックス記法を `<input type="checkbox">` として描画する。装飾は `nord-marp-theme` 側 (`li:has(> input[type=checkbox])` 起点) に集約されている。
 
 ```markdown
 - [x] 完了したタスク
