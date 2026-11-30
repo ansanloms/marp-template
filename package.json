@@ -17,24 +17,24 @@
     "fix:textlint": "textlint --ignore-path .gitignore --fix ."
   },
   "dependencies": {
-    "@marp-team/marp-cli": "4.5.0",
-    "@shikijs/markdown-it": "4.4.3",
-    "@shikijs/transformers": "4.4.3",
+    "@marp-team/marp-cli": "4.5.1",
+    "@shikijs/markdown-it": "4.6.0",
+    "@shikijs/transformers": "4.6.0",
     "markdown-it-footnote": "4.0.0",
     "markdown-it-github-alerts": "1.0.1",
     "markdown-it-task-lists": "2.1.1",
-    "mermaid": "11.17.2",
+    "mermaid": "12.3.0",
     "nord-marp-theme": "github:ansanloms/nord-marp-theme#0.4.0"
   },
   "devDependencies": {
     "@proofdict/textlint-rule-proofdict": "3.1.2",
-    "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.0",
+    "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.2",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
-    "textlint": "15.8.0",
-    "textlint-rule-preset-ja-spacing": "3.0.3",
-    "textlint-rule-preset-ja-technical-writing": "12.0.2",
-    "textlint-rule-preset-jtf-style": "3.0.3"
+    "textlint": "16.1.3",
+    "textlint-rule-preset-ja-spacing": "3.1.0",
+    "textlint-rule-preset-ja-technical-writing": "12.1.0",
+    "textlint-rule-preset-jtf-style": "3.1.0"
   },
   "engines": {
     "node": ">=24"
