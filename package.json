@@ -23,8 +23,8 @@
     "markdown-it-footnote": "4.0.0",
     "markdown-it-github-alerts": "1.0.1",
     "markdown-it-task-lists": "2.1.1",
-    "mermaid": "11.17.2",
-    "nord-marp-theme": "github:ansanloms/nord-marp-theme#0.4.0"
+    "nord-marp-theme": "github:ansanloms/nord-marp-theme#0.4.0",
+    "pele": "1.13.0"
   },
   "devDependencies": {
     "@proofdict/textlint-rule-proofdict": "3.1.2",

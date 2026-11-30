@@ -13,13 +13,6 @@ p::before {
   content: "　";
 }
 
-.mermaid {
-  /* mermaid の foreignObject ラベル内 <p> には字下げを当てない */
-  & p::before {
-    content: none;
-  }
-}
-
 /** 引用リンク **/
 .quote {
   display: block;

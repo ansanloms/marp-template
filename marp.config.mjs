@@ -12,23 +12,8 @@ import MarkdownItGitHubAlerts from "markdown-it-github-alerts";
 import MarkdownItTaskLists from "markdown-it-task-lists";
 import MarkdownItFootnote from "markdown-it-footnote";
 import { theme } from "nord-marp-theme";
+import { render } from "pele";
 import markdownItFootnotePerSlide from "./plugins/markdown-it-footnote-per-slide.mjs";
-
-// 出力 HTML 末尾に <script> として inline 注入するソースを、ビルド時に文字列として
-// 読み込む。
-//   - mermaid 公式 UMD bundle (dynamic chunk 込みの単一ファイル)。これにより
-//     PNG/PDF 化を担う Chromium がブラウザ実 DOM 上で mermaid を render するため、
-//     SSR (jsdom/svgdom) 由来のレイアウト計算ズレを根本回避できる
-//   - ブラウザ側で mermaid を制御するスクリプト (Nord パレット / MermaidConfig /
-//     sandbox 経由 render を内包)
-const mermaidBundleSource = readFileSync(
-  fileURLToPath(import.meta.resolve("mermaid/dist/mermaid.min.js")),
-  "utf8",
-);
-const mermaidScriptSource = readFileSync(
-  fileURLToPath(import.meta.resolve("./assets/scripts/mermaid.mjs")),
-  "utf8",
-);
 
 const contentTypes = {
   ".png": "image/png",
@@ -53,14 +38,32 @@ function contentType(src) {
   return type;
 }
 
-function escapeHtml(text) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+// 図の拡大率。pele の自然サイズは図中の文字が 16px で、本文 (29px) に対して
+// 小さい。CSS の zoom で全図を同じ比率で拡大する (Chromium で効く)。
+const peleZoom = 1.5;
+
+// 拡大後の図の高さの上限 (px)。スライド 720px から上下 padding と h1 の占有を
+// 引いた値で、「見出し 1 つ + 図 1 つ」のスライドを前提にする。超える図は
+// 縦横比を保って縮める。
+const maxDiagramHeight = 440;
+
+// pele の配色・フォントは `--pele-*` の CSS 変数で決まる。図を包む <div> の
+// inline style で Nord の役割トークン (section 上で定義) へ写像する。役割トークン
+// は継承で解決されるので、`section.light` にも追従する。
+const peleStyle = [
+  "--pele-bg: var(--bg)",
+  "--pele-fg: var(--text)",
+  "--pele-muted: var(--text-muted)",
+  "--pele-surface: var(--surface)",
+  "--pele-surface-alt: var(--surface-active)",
+  "--pele-border: var(--line)",
+  "--pele-line: var(--text-faint)",
+  "--pele-accent: var(--accent)",
+  "--pele-critical: var(--alert-caution)",
+  "--pele-error: var(--alert-caution)",
+  "--pele-font: var(--font-default)",
+  "--pele-font-mono: var(--font-code)",
+].join("; ");
 
 // custom.css を marp.config.mjs 自身の位置基準で絶対パス解決する。これにより
 // 本ファイルを外部プロジェクトから import しても custom.css の位置が崩れない。
@@ -79,22 +82,6 @@ export default defineConfig({
   // 反映済みで構築した Marp Core インスタンスを返すため、こちらで new せず
   // pre-configured 版にそのまま乗る。
   engine: async ({ marp }) => {
-    // Marp.render が返す { html, css, comments } の html に 2 つの <script>
-    // を append し、ブラウザ側で mermaid を render させる。markdown-it の
-    // core.ruler だと 1 変換中に Marpit が内部で何度も parse pass を回す都合で
-    // 注入が複数回走るため、render() 戻り値レベルで 1 回 wrap するのが素直。
-    //   1. mermaid 本体 (UMD bundle、globalThis.mermaid を設定)
-    //   2. assets/scripts/mermaid.mjs (Nord パレット / MermaidConfig /
-    //      sandbox 経由 render を内包)
-    const baseRender = marp.render.bind(marp);
-    marp.render = (markdown, env) => {
-      const result = baseRender(markdown, env);
-      result.html +=
-        `<script>${mermaidBundleSource}</script>` +
-        `<script>${mermaidScriptSource}</script>`;
-      return result;
-    };
-
     return marp
       .use(
         await Shiki({
@@ -120,12 +107,32 @@ export default defineConfig({
           const token = tokens[idx];
           const lang = token.info.trim();
 
-          // mermaid は <div class="mermaid"> として出力する。HTML 末尾に
-          // inline 注入される mermaid.run() がこの class を走査して SVG に
-          // 置換する。<pre> ではなく <div> なのは、Marp テーマの pre 装飾
-          // (背景色 / padding / 枠) が乗らないようにするため。
+          // mermaid はビルド時に pele で SVG に描画して埋め込む。構文エラーは
+          // PeleError として throw され、ビルドが失敗する。<pre> ではなく <div>
+          // なのは、Marp テーマの pre 装飾 (背景色 / padding / 枠) が乗らない
+          // ようにするため。idPrefix は 1 つの HTML 内で SVG の ID が衝突しない
+          // ようにする (idx は文書内で一意)。
           if (lang === "mermaid") {
-            return `<div class="mermaid">${escapeHtml(token.content)}</div>\n`;
+            // 構文エラーの行番号は図の中の相対位置なので、slides.md 上の
+            // フェンス開始行を足して投げ直す (ビルドは失敗のまま)。
+            let rendered;
+            try {
+              rendered = render(token.content, { idPrefix: `pele-${idx}-` });
+            } catch (error) {
+              const where =
+                token.map === null || token.map === undefined
+                  ? "mermaid フェンス"
+                  : `${token.map[0] + 1} 行目の mermaid フェンス`;
+              throw new Error(`${where}の描画に失敗した: ${error.message}`, {
+                cause: error,
+              });
+            }
+            const { svg, width, height } = rendered;
+            // 拡大後の高さが上限を超える図は、縦横比を保って縮める。max-width は
+            // zoom の内側の座標 (拡大前の px) で指定する。
+            const fit = Math.min(1, maxDiagramHeight / (height * peleZoom));
+            const maxWidth = Math.round(width * fit);
+            return `<div class="pele-diagram" style="${peleStyle}; zoom: ${peleZoom}; max-width: ${maxWidth}px; margin-inline: auto">${svg}</div>\n`;
           }
 
           // quote は中身を Markdown インラインとして再レンダリングし、
