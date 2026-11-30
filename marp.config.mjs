@@ -38,6 +38,37 @@ function contentType(src) {
   return type;
 }
 
+// 画像の src から、ファイルパスの候補を優先順に作る (重複は除く)。
+// markdown-it は src を percent-encode する (空白や非 ASCII など) ので、
+// ファイルパスとして使う前に復号する。不正な % で復号が失敗する場合は、
+// 復号せず元の値を使う。
+//   1. decodeURI(src): 従来と同じ解釈。a#b.png のような名前もここで読める。
+//   2. decodeURIComponent(src): %23・%3F など予約文字の percent-encode も戻す。
+//   3. 4. 最初の ? または # より前に対する 1. 2.: ./a.png?v=2 のような
+//      query・fragment 付きの src を、ファイル名だけにして探す。
+// 空文字の候補 (src が ? や # で始まる場合) は cwd を指すので除く。
+function localPathCandidates(src) {
+  const decode = (decoder, value) => {
+    try {
+      return decoder(value);
+    } catch (error) {
+      if (!(error instanceof URIError)) {
+        throw error;
+      }
+      return value;
+    }
+  };
+  const head = src.split(/[?#]/, 1)[0];
+  return [
+    ...new Set([
+      decode(decodeURI, src),
+      decode(decodeURIComponent, src),
+      decode(decodeURI, head),
+      decode(decodeURIComponent, head),
+    ]),
+  ].filter((candidate) => candidate !== "");
+}
+
 // 図の拡大率。pele の自然サイズは図中の文字が 16px で、本文 (29px) に対して
 // 小さい。CSS の zoom で全図を同じ比率で拡大する (Chromium で効く)。
 const peleZoom = 1.5;
@@ -173,24 +204,38 @@ export default defineConfig({
             return defaultRender(tokens, idx, options, env, renderer);
           }
 
-          // markdown-it は src を percent-encode する (空白や非 ASCII など) ので、
-          // ファイルパスとして使う前に復号する。不正な % は復号せず元の値を使う。
-          let localPath = src;
-          try {
-            localPath = decodeURI(src);
-          } catch (error) {
-            if (!(error instanceof URIError)) {
-              throw error;
-            }
-          }
-
           // src は markdown 内に書かれた相対パス。cwd 基準で解決する
           // (絶対パスならそのまま使われる)。これで本 config を外部から
           // import しても、画像は呼び出し元プロジェクトの slides.md 配下
-          // から自然に拾える。
-          const content = readFileSync(path.resolve(localPath)).toString(
-            "base64",
-          );
+          // から自然に拾える。候補を順に試し、最初に読めたものを使う。
+          // ENOENT 以外のエラーは握りつぶさない。
+          const candidates = localPathCandidates(src);
+          let localPath;
+          let buffer;
+          let lastError;
+          for (const candidate of candidates) {
+            try {
+              buffer = readFileSync(path.resolve(candidate));
+              localPath = candidate;
+              break;
+            } catch (error) {
+              if (error.code !== "ENOENT") {
+                throw error;
+              }
+              lastError = error;
+            }
+          }
+          if (buffer === undefined) {
+            const tried = candidates
+              .map((candidate) => path.resolve(candidate))
+              .join(", ");
+            throw new Error(
+              `画像 ${src} の読み込みに失敗した: 試したパス: ${tried === "" ? "候補なし" : tried}`,
+              { cause: lastError },
+            );
+          }
+
+          const content = buffer.toString("base64");
           const dataUri = `data:${contentType(localPath)};base64,${content}`;
 
           token.attrs[srcIndex][1] = dataUri;
