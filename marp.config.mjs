@@ -1,8 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@marp-team/marp-cli";
-import * as path from "@std/path";
-import { contentType } from "@std/media-types";
-import { encodeBase64 } from "@std/encoding";
-import { escape as escapeHtml } from "@std/html";
 import Shiki from "@shikijs/markdown-it";
 import {
   transformerMetaHighlight,
@@ -12,43 +11,67 @@ import {
 import MarkdownItGitHubAlerts from "markdown-it-github-alerts";
 import MarkdownItTaskLists from "markdown-it-task-lists";
 import MarkdownItFootnote from "markdown-it-footnote";
+import { theme } from "nord-marp-theme";
 import markdownItFootnotePerSlide from "./plugins/markdown-it-footnote-per-slide.mjs";
-// 出力 HTML 末尾に <script> として inline 注入するソースと @ansanloms/nord-marp-theme
-// の CSS をすべて text import で取り込む。実行可能な .mjs / .min.js も含めて
-// `with { type: "text" }` を付けることで Deno が中身をパースせず文字列として
-// 渡すため、Deno のモジュール解決とキャッシュに乗る。
+
+// 出力 HTML 末尾に <script> として inline 注入するソースを、ビルド時に文字列として
+// 読み込む。
 //   - mermaid 公式 UMD bundle (dynamic chunk 込みの単一ファイル)。これにより
 //     PNG/PDF 化を担う Chromium がブラウザ実 DOM 上で mermaid を render するため、
 //     SSR (jsdom/svgdom) 由来のレイアウト計算ズレを根本回避できる
 //   - ブラウザ側で mermaid を制御するスクリプト (Nord パレット / MermaidConfig /
 //     sandbox 経由 render を内包)
-import mermaidBundleSource from "mermaid/dist/mermaid.min.js" with {
-  type: "text",
-};
-import mermaidScriptSource from "./assets/scripts/mermaid.mjs" with {
-  type: "text",
-};
-import nordThemeSource from "@ansanloms/nord-marp-theme/dist/nord.css" with {
-  type: "text",
+const mermaidBundleSource = readFileSync(
+  fileURLToPath(import.meta.resolve("mermaid/dist/mermaid.min.js")),
+  "utf8",
+);
+const mermaidScriptSource = readFileSync(
+  fileURLToPath(import.meta.resolve("./assets/scripts/mermaid.mjs")),
+  "utf8",
+);
+
+const contentTypes = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".bmp": "image/bmp",
+  ".ico": "image/vnd.microsoft.icon",
+  ".tif": "image/tiff",
+  ".tiff": "image/tiff",
+  ".apng": "image/apng",
 };
 
-// @ansanloms/nord-marp-theme は text import で読み込んだ文字列を themeSet 配下
-// (<cwd>/dist/themes/nord.css) に書き出して Marp CLI が参照できるローカル
-// ファイルにする。cwd 基準にしているのは、本 marp.config.mjs を外部プロジェクト
-// から import しても、書き出し先が呼び出し元プロジェクトの配下に収まるように
-// するため (本ファイルを抱えるパッケージ側に副作用を出さない)。
-const themesDir = path.join(Deno.cwd(), "dist/themes");
-await Deno.mkdir(themesDir, { recursive: true });
-await Deno.writeTextFile(path.join(themesDir, "nord.css"), nordThemeSource);
+function contentType(src) {
+  const type = contentTypes[path.extname(src).toLowerCase()];
+  if (type === undefined) {
+    throw new Error(`Unsupported image extension: ${src}`);
+  }
+  return type;
+}
+
+function escapeHtml(text) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 // custom.css を marp.config.mjs 自身の位置基準で絶対パス解決する。これにより
 // 本ファイルを外部プロジェクトから import しても custom.css の位置が崩れない。
-const customThemePath = path.fromFileUrl(
+const customThemePath = fileURLToPath(
   import.meta.resolve("./assets/styles/custom.css"),
 );
 
 export default defineConfig({
-  themeSet: themesDir,
+  // nord-marp-theme の CSS を themeSet に登録する。custom.css の
+  // `@import-theme "nord"` がこれを名前で解決する。
+  themeSet: [theme],
   theme: customThemePath,
   html: true,
   // 第 1 引数は Marpit constructor options に加えて `marp` getter を持つ
@@ -66,7 +89,8 @@ export default defineConfig({
     const baseRender = marp.render.bind(marp);
     marp.render = (markdown, env) => {
       const result = baseRender(markdown, env);
-      result.html += `<script>${mermaidBundleSource}</script>` +
+      result.html +=
+        `<script>${mermaidBundleSource}</script>` +
         `<script>${mermaidScriptSource}</script>`;
       return result;
     };
@@ -92,13 +116,7 @@ export default defineConfig({
       .use((md) => {
         const defaultRender = md.renderer.rules.fence;
 
-        md.renderer.rules.fence = (
-          tokens,
-          idx,
-          options,
-          env,
-          renderer,
-        ) => {
+        md.renderer.rules.fence = (tokens, idx, options, env, renderer) => {
           const token = tokens[idx];
           const lang = token.info.trim();
 
@@ -117,9 +135,10 @@ export default defineConfig({
           // を使うのは、<p> を生成しないことで p::before の字下げ (全角スペース)
           // が .quote 内に入り込むのを防ぐため。
           if (lang === "quote") {
-            return `<div class="quote">${
-              md.renderInline(token.content, env)
-            }</div>\n`;
+            return `<div class="quote">${md.renderInline(
+              token.content,
+              env,
+            )}</div>\n`;
           }
 
           // デフォルトの処理。
@@ -138,10 +157,8 @@ export default defineConfig({
           // (絶対パスならそのまま使われる)。これで本 config を外部から
           // import しても、画像は呼び出し元プロジェクトの slides.md 配下
           // から自然に拾える。
-          const content = encodeBase64(Deno.readFileSync(path.resolve(src)));
-          const dataUri = `data:${
-            contentType(path.extname(src))
-          };base64,${content}`;
+          const content = readFileSync(path.resolve(src)).toString("base64");
+          const dataUri = `data:${contentType(src)};base64,${content}`;
 
           token.attrs[srcIndex][1] = dataUri;
 

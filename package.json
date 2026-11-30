@@ -1,0 +1,42 @@
+{
+  "name": "marp-template",
+  "private": true,
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('./dist', {recursive:true, force:true})\"",
+    "build": "npm run clean && npm run build:html && npm run build:pdf && npm run build:pptx && npm run build:image",
+    "build:html": "marp slides.md --config-file marp.config.mjs --output ./dist/slides.html",
+    "build:pdf": "marp slides.md --config-file marp.config.mjs --allow-local-files --pdf-outlines --output ./dist/slides.pdf",
+    "build:pptx": "marp slides.md --config-file marp.config.mjs --allow-local-files --pptx --output ./dist/slides.pptx",
+    "build:image": "marp slides.md --config-file marp.config.mjs --allow-local-files --images png --output ./dist/png/slide.png",
+    "watch": "marp slides.md --config-file marp.config.mjs --output ./dist/slides.html --watch",
+    "lint": "npm run lint:oxc && npm run lint:textlint",
+    "lint:oxc": "oxlint --deny-warnings && oxfmt --check",
+    "lint:textlint": "textlint --ignore-path .gitignore .",
+    "fix": "npm run fix:oxc && npm run fix:textlint; npm run lint",
+    "fix:oxc": "oxlint --fix && oxfmt",
+    "fix:textlint": "textlint --ignore-path .gitignore --fix ."
+  },
+  "dependencies": {
+    "@marp-team/marp-cli": "4.5.0",
+    "@shikijs/markdown-it": "4.4.3",
+    "@shikijs/transformers": "4.4.3",
+    "markdown-it-footnote": "4.0.0",
+    "markdown-it-github-alerts": "1.0.1",
+    "markdown-it-task-lists": "2.1.1",
+    "mermaid": "11.17.2",
+    "nord-marp-theme": "github:ansanloms/nord-marp-theme#0.4.0"
+  },
+  "devDependencies": {
+    "@proofdict/textlint-rule-proofdict": "3.1.2",
+    "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.0",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "textlint": "15.8.0",
+    "textlint-rule-preset-ja-spacing": "3.0.3",
+    "textlint-rule-preset-ja-technical-writing": "12.0.2",
+    "textlint-rule-preset-jtf-style": "3.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
