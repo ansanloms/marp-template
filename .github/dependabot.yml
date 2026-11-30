@@ -6,6 +6,8 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+      exclude:
+        - "nord-marp-theme"
     commit-message:
       prefix: "build"
       include: "scope"

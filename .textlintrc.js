@@ -9,8 +9,8 @@
 // マージされず置換される (textlint はユーザ設定側の options をマージではなく置換で適用する)。
 // 書いていない rule は各 preset の既定値のまま動く。
 //
-// nord-marp-theme は npm 未公開の git 依存である。更新は package.json の
-// tag を書き換え、npm install で package-lock.json を更新する。
+// nord-marp-theme は npm 未公開の git 依存で、Dependabot が tag を追う。手で更新する
+// 場合は package.json の tag を書き換え、npm install で package-lock.json を更新する。
 module.exports = {
   rules: {
     "preset-ja-technical-writing": {
