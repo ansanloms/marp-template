@@ -5,7 +5,7 @@
 ## プロジェクト概要
 
 - Marp ベースのスライドテンプレート。テーマは [nord-marp-theme](https://github.com/ansanloms/nord-marp-theme) を継承し、`assets/styles/custom.css` で上書きする。
-- ランタイムは Deno。`deno.json` の `tasks` に主要コマンドを集約している。
+- ランタイムは Node.js (npm)。`package.json` の `scripts` に主要コマンドを集約している。
 - 編集対象の Markdown は原則 `slides.md` のみ。
 
 ## Marp Markdown の書きかた
@@ -66,6 +66,8 @@ Marp 固有の image syntax で寸法と配置を指定できる。
 
 注意: 本テンプレートでは `marp.config.mjs` の `md.renderer.rules.image` 上書きで画像をビルド時に base64 data URI へ埋め込んでいる。これにより HTML 出力に画像が同梱されるが、`<img>` 経由でないと埋め込みが効かない (CSS の `background-image:` や marp の `bg` directive は素のパス参照のまま) ため、PDF や PPTX 出力時の挙動を確認したうえで採用すること。
 
+埋め込める拡張子は `marp.config.mjs` の `contentTypes` にある png/jpg/jpeg/gif/svg/webp/avif/bmp/ico/tif/tiff/apng である。これ以外の拡張子の画像を参照すると、ビルドが失敗する。
+
 ### コードブロックのハイライト
 
 shiki (Nord テーマ) で着色する。言語識別子は通常通り fence の直後に書く。
@@ -80,8 +82,8 @@ const sayHello = (name) => console.log(`Hello ${name}`);
 
 | 機能         | 記法                                  | transformer                    | 付与クラス                                |
 | ------------ | ------------------------------------- | ------------------------------ | ----------------------------------------- |
-| 行ハイライト | `` ```js {2,4-5} ``                   | `transformerMetaHighlight`     | `.highlighted`                            |
-| 語ハイライト | `` ```js /word/ ``                    | `transformerMetaWordHighlight` | `.highlighted-word`                       |
+| 行ハイライト | ` ```js {2,4-5} `                     | `transformerMetaHighlight`     | `.highlighted`                            |
+| 語ハイライト | ` ```js /word/ `                      | `transformerMetaWordHighlight` | `.highlighted-word`                       |
 | 行フォーカス | コード内コメントに `// [!code focus]` | `transformerNotationFocus`     | `.focused` (親 `<pre>` に `.has-focused`) |
 
 行ハイライト例を示す。
@@ -163,7 +165,7 @@ marp-core が標準で KaTeX を載せている。
 
 ### 引用元クレジット (`quote` フェンス)
 
-`` ```quote `` ブロックの中身は markdown-it のインラインパスで再パースされ、`<div class="quote">` で wrap される。引用元 URL を末尾に小さく添える用途を想定しており、`assets/styles/custom.css` の `.quote` で右寄せ・斜体・「―――」プレフィックスが当たる。
+` ```quote ` ブロックの中身は markdown-it のインラインパスで再パースされ、`<div class="quote">` で wrap される。引用元 URL を末尾に小さく添える用途を想定しており、`assets/styles/custom.css` の `.quote` で右寄せ・斜体・「―――」プレフィックスが当たる。
 
 インラインパスを使うため、リンク (`[text](url)`) ・強調 (`**`, `_`) ・インラインコード (`` ` ` ``) ・`<kbd>` 等は生きるが、段落・リスト・コードブロックなどブロック要素は解釈されない。
 
@@ -177,7 +179,7 @@ marp-core が標準で KaTeX を載せている。
 
 ### Mermaid 図
 
-`` ```mermaid `` ブロックを書くと、ビルド後の HTML に注入されたブラウザ側スクリプト (`assets/scripts/mermaid.mjs`) が描画する。
+` ```mermaid ` ブロックを書くと、ビルド後の HTML に注入されたブラウザ側スクリプト (`assets/scripts/mermaid.mjs`) が描画する。
 
 ````markdown
 ```mermaid
@@ -190,39 +192,39 @@ flowchart LR
 
 ## ビルド
 
-`deno.json` の tasks で実行する。
+`package.json` の scripts で実行する。
 
-| コマンド                | 出力                       |
-| ----------------------- | -------------------------- |
-| `deno task build:html`  | `dist/slides.html`         |
-| `deno task build:pdf`   | `dist/slides.pdf`          |
-| `deno task build:pptx`  | `dist/slides.pptx`         |
-| `deno task build:image` | `dist/png/slide.*.png`     |
-| `deno task build`       | 上記すべてを順次実行する。 |
+| コマンド              | 出力                       |
+| --------------------- | -------------------------- |
+| `npm run build:html`  | `dist/slides.html`         |
+| `npm run build:pdf`   | `dist/slides.pdf`          |
+| `npm run build:pptx`  | `dist/slides.pptx`         |
+| `npm run build:image` | `dist/png/slide.*.png`     |
+| `npm run build`       | 上記すべてを順次実行する。 |
 
 ## lint / fix
 
-編集後は必ず lint を通す。lint は 3 種類で構成される。
+編集後は必ず lint を通す。lint は 2 種類で構成される。
 
-| コマンド                  | 内容                                |
-| ------------------------- | ----------------------------------- |
-| `deno task lint:deno`     | `deno lint` と `deno fmt --check`。 |
-| `deno task lint:textlint` | textlint による日本語校正。         |
-| `deno task lint`          | 上記すべてを順次実行する。          |
+| コマンド                | 内容                          |
+| ----------------------- | ----------------------------- |
+| `npm run lint:oxc`      | `oxlint` と `oxfmt --check`。 |
+| `npm run lint:textlint` | textlint による日本語校正。   |
+| `npm run lint`          | 上記すべてを順次実行する。    |
 
 自動修正は fix 系タスクで行う。
 
-| コマンド                 | 内容                                                         |
-| ------------------------ | ------------------------------------------------------------ |
-| `deno task fix:deno`     | `deno lint --fix` と `deno fmt`。                            |
-| `deno task fix:textlint` | textlint の `--fix`。                                        |
-| `deno task fix`          | fix 系をすべて実行し、最後に `deno task lint` で再検証する。 |
+| コマンド               | 内容                                                       |
+| ---------------------- | ---------------------------------------------------------- |
+| `npm run fix:oxc`      | `oxlint --fix` と `oxfmt`。                                |
+| `npm run fix:textlint` | textlint の `--fix`。                                      |
+| `npm run fix`          | fix 系をすべて実行し、最後に `npm run lint` で再検証する。 |
 
-通常は `deno task fix` を一発で実行すればよい。fix で解消できない警告はファイルを直接修正する。
+通常は `npm run fix` を一発で実行すればよい。fix で解消できない警告はファイルを直接修正する。
 
 ## 編集時のチェックリスト
 
 1. `slides.md` を編集する。
 2. 画像を追加する場合は `assets/images/` 配下に置き、`![alt w:... h:...](./assets/images/xxx.png)` で参照する。
-3. `deno task fix` を実行し、自動修正後の lint 警告を解消する。
-4. レイアウト変更時は `deno task build:html` でブラウザに `dist/slides.html` を表示し、見た目を確認する。
+3. `npm run fix` を実行し、自動修正後の lint 警告を解消する。
+4. レイアウト変更時は `npm run build:html` でブラウザに `dist/slides.html` を表示し、見た目を確認する。
