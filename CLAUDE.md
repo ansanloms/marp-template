@@ -179,7 +179,7 @@ marp-core が標準で KaTeX を載せている。
 
 ### Mermaid 図
 
-` ```mermaid ` ブロックを書くと、ビルド後の HTML に注入されたブラウザ側スクリプト (`assets/scripts/mermaid.mjs`) が描画する。
+` ```mermaid ` ブロックはビルド時に [pele](https://github.com/obsidianmd/pele) で SVG に描画し、HTML に埋め込む。構文エラーはビルド失敗になる。pele が対応しない記法は使えない。図は 1.5 倍に拡大して埋め込み、拡大後の高さが 440px を超える図は縦横比を保って縮める。この上限は見出し 1 つと図 1 つのスライドを前提にしているので、段落や脚注を併記すると図がスライドからはみ出すことがある。
 
 ````markdown
 ```mermaid
