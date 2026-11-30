@@ -64,7 +64,7 @@ Marp 固有の image syntax で寸法と配置を指定できる。
 | `![bg left:33%](path)`              | 左 33% を背景画像領域とする。 |
 | `![bg fit](path)` / `![bg cover]()` | フィット / カバー指定。       |
 
-注意: 本テンプレートでは `marp.config.mjs` の `md.renderer.rules.image` 上書きで画像をビルド時に base64 data URI へ埋め込んでいる。これにより HTML 出力に画像が同梱されるが、`<img>` 経由でないと埋め込みが効かない (CSS の `background-image:` や marp の `bg` directive は素のパス参照のまま) ため、PDF や PPTX 出力時の挙動を確認したうえで採用すること。`https://` のように `スキーム://` で始まる src、`data:` または `blob:` で始まる src、`//` で始まる src は埋め込まず、そのまま参照する。それ以外の src はローカルファイルとして読む。リモート URL の画像は、PDF・PPTX・PNG のビルド時と HTML の閲覧時に取得できる必要がある。
+注意: 本テンプレートでは `marp.config.mjs` の `md.renderer.rules.image` 上書きで画像をビルド時に base64 data URI へ埋め込んでいる。これにより HTML 出力に画像が同梱されるが、`<img>` 経由でないと埋め込みが効かない (CSS の `background-image:` や marp の `bg` directive は素のパス参照のまま) ため、PDF や PPTX 出力時の挙動を確認したうえで採用すること。`https://` のように `スキーム://` で始まる src、`data:` または `blob:` で始まる src、`//` で始まる src は埋め込まず、そのまま参照する。それ以外の src はローカルファイルとして読む。ローカルファイルが見つからないときは、`?` または `#` 以降を除いたパスでも探す。リモート URL の画像は、PDF・PPTX・PNG のビルド時と HTML の閲覧時に取得できる必要がある。
 
 埋め込める拡張子は `marp.config.mjs` の `contentTypes` にある png/jpg/jpeg/gif/svg/webp/avif/bmp/ico/tif/tiff/apng である。これ以外の拡張子の画像を参照すると、ビルドが失敗する。
 
