@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@marp-team/marp-cli": "4.5.1",
-    "@shikijs/markdown-it": "4.6.0",
-    "@shikijs/transformers": "4.6.0",
-    "markdown-it-footnote": "4.0.0",
+    "@shikijs/markdown-it": "4.8.1",
+    "@shikijs/transformers": "4.8.1",
+    "markdown-it-footnote": "4.1.0",
     "markdown-it-github-alerts": "1.0.1",
     "markdown-it-task-lists": "2.1.1",
     "nord-marp-theme": "github:ansanloms/nord-marp-theme#0.4.0",
@@ -30,12 +30,12 @@
     "@proofdict/textlint-rule-proofdict": "3.1.2",
     "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.2",
     "npm-run-all2": "9.1.0",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
-    "textlint": "16.1.4",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "textlint": "16.2.0",
     "textlint-rule-preset-ja-spacing": "3.1.0",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
-    "textlint-rule-preset-jtf-style": "3.1.0"
+    "textlint-rule-preset-jtf-style": "3.1.1"
   },
   "engines": {
     "node": ">=24.15.0"
