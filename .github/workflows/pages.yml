@@ -31,7 +31,7 @@ jobs:
       - name: Build slides
         run: npx marp slides.md --config-file marp.config.mjs --output ./_site/index.html
       - name: Upload site
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: ./_site
 
